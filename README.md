@@ -1,4 +1,4 @@
-# Library Book Management System
+# Library Book Management System (JavaFX)
 
 A JavaFX desktop application for managing library books.
 Software Construction (BESE-30) - Open Ended Lab, Military College of Signals, NUST.
