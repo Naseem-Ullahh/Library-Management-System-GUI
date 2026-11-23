@@ -22,7 +22,7 @@ import static org.junit.Assert.assertTrue;
  * <p>Tests {@code tc1} to {@code tc8} match the eight test cases listed in
  * the OEL brief. The remaining tests cover extra edge cases.</p>
  *
- * @author Naseem, Amaan, Waseem
+ * @author Muhammad Rehan Sabir
  */
 public class LibraryServiceTest {
 
@@ -139,6 +139,37 @@ public class LibraryServiceTest {
                 () -> service.addBook("B001", "Clean Code", ""));
 
         assertEquals("Author cannot be empty.", ex.getMessage());
+    }
+
+    /** An author made of numbers is rejected, and nothing is stored. */
+    @Test
+    public void addBookWithNumericAuthorIsRejected() {
+        ValidationException ex = assertThrows(ValidationException.class,
+                () -> service.addBook("B001", "Clean Code", "123"));
+
+        assertEquals(ValidationException.FIELD_AUTHOR, ex.getField());
+        assertEquals(0, service.getBookCount());
+    }
+
+    /** Normal names with dots, hyphens and apostrophes are accepted. */
+    @Test
+    public void addBookAcceptsRealisticAuthorNames() throws Exception {
+        service.addBook("B001", "Book One", "J. K. Rowling");
+        service.addBook("B002", "Book Two", "Jean-Paul Sartre");
+        service.addBook("B003", "Book Three", "Flann O'Brien");
+
+        assertEquals(3, service.getBookCount());
+    }
+
+    /** Updating a book with a numeric author is rejected and keeps the old author. */
+    @Test
+    public void updateBookWithNumericAuthorKeepsOldAuthor() throws Exception {
+        service.addBook("B001", "Clean Code", "Robert Martin");
+
+        assertThrows(ValidationException.class,
+                () -> service.updateBook("B001", "Clean Code", "9999"));
+
+        assertEquals("Robert Martin", service.findBook("B001").getAuthor());
     }
 
     /** A validation error names the field that caused it. */

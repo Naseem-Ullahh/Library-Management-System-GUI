@@ -19,7 +19,7 @@ import java.util.Map;
  * in the order they were added. The user interface never touches the map
  * directly; it only calls the methods of this class.</p>
  *
- * @author Naseem, Amaan, Waseem
+ * @author Naseem, Waseem, Amaan
  */
 public class LibraryService {
 
@@ -42,14 +42,15 @@ public class LibraryService {
      * @param title  the book title
      * @param author the author's name
      * @return the book that was added
-     * @throws ValidationException    if the ID, title or author is empty
+     * @throws ValidationException    if the ID, title or author is empty, or the author
+     *                                 name contains anything other than letters
      * @throws DuplicateBookException if a book with this ID already exists
      */
     public Book addBook(String id, String title, String author)
             throws ValidationException, DuplicateBookException {
         String cleanId = requireText(id, ValidationException.FIELD_ID);
         String cleanTitle = requireText(title, ValidationException.FIELD_TITLE);
-        String cleanAuthor = requireText(author, ValidationException.FIELD_AUTHOR);
+        String cleanAuthor = requireAuthor(author);
 
         if (books.containsKey(cleanId)) {
             throw new DuplicateBookException(cleanId);
@@ -169,13 +170,14 @@ public class LibraryService {
      * @param newTitle  the new title
      * @param newAuthor the new author
      * @return the updated book
-     * @throws ValidationException   if the ID, title or author is empty
+     * @throws ValidationException   if the ID, title or author is empty, or the author
+     *                               name contains anything other than letters
      * @throws BookNotFoundException if no book has this ID
      */
     public Book updateBook(String id, String newTitle, String newAuthor)
             throws ValidationException, BookNotFoundException {
         String cleanTitle = requireText(newTitle, ValidationException.FIELD_TITLE);
-        String cleanAuthor = requireText(newAuthor, ValidationException.FIELD_AUTHOR);
+        String cleanAuthor = requireAuthor(newAuthor);
         Book book = findBook(id);
 
         book.setTitle(cleanTitle);
@@ -230,5 +232,25 @@ public class LibraryService {
             throw new ValidationException(fieldName + " cannot be empty.", fieldName);
         }
         return value.trim();
+    }
+
+    /**
+     * Checks an author name. It must not be empty and must be a real name:
+     * it starts with a letter and contains only letters, spaces, dots,
+     * commas, hyphens and apostrophes (for example "J. K. Rowling" or
+     * "O'Brien"). A value such as "123" is rejected.
+     *
+     * @param value the author text to check
+     * @return the trimmed author name
+     * @throws ValidationException if the author is empty or not a valid name
+     */
+    private String requireAuthor(String value) throws ValidationException {
+        String author = requireText(value, ValidationException.FIELD_AUTHOR);
+        if (!author.matches("\\p{L}[\\p{L} .,'\\-]*")) {
+            throw new ValidationException(
+                    "Author must be a name with letters only (no numbers or symbols).",
+                    ValidationException.FIELD_AUTHOR);
+        }
+        return author;
     }
 }
