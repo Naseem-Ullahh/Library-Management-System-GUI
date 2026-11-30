@@ -21,6 +21,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import library.exception.DuplicateBookException;
 import library.exception.LibraryException;
 import library.exception.ValidationException;
 import library.model.Book;
@@ -42,7 +43,7 @@ import java.util.List;
  * <p>This class only builds the screen and reacts to clicks. Every rule
  * (validation, duplicate check, search) lives in {@link LibraryService}.</p>
  *
- * @author Naseem, Amaan, Waseem
+ * @author Amaan, Naseem, Waseem
  */
 public class MainView {
 
@@ -522,7 +523,12 @@ public class MainView {
             }
             return null;
         }
-        // A duplicate ID or a book that is not found are both about the ID.
+        // The same title and author is about the title; a duplicate ID or a
+        // book that is not found is about the ID.
+        if (error instanceof DuplicateBookException
+                && ((DuplicateBookException) error).isSameTitleAndAuthor()) {
+            return titleField;
+        }
         return idField;
     }
 

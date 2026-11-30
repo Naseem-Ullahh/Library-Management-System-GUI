@@ -19,7 +19,7 @@ import java.util.Map;
  * in the order they were added. The user interface never touches the map
  * directly; it only calls the methods of this class.</p>
  *
- * @author Naseem, Waseem, Amaan
+ * @author Amaan, Naseem, Waseem
  */
 public class LibraryService {
 
@@ -44,7 +44,8 @@ public class LibraryService {
      * @return the book that was added
      * @throws ValidationException    if the ID, title or author is empty, or the author
      *                                 name contains anything other than letters
-     * @throws DuplicateBookException if a book with this ID already exists
+     * @throws DuplicateBookException if a book with this ID already exists, or another
+     *                                 book has the same title and author
      */
     public Book addBook(String id, String title, String author)
             throws ValidationException, DuplicateBookException {
@@ -55,6 +56,7 @@ public class LibraryService {
         if (books.containsKey(cleanId)) {
             throw new DuplicateBookException(cleanId);
         }
+        checkTitleAndAuthorNotUsed(cleanTitle, cleanAuthor, null);
 
         Book book = new Book(cleanId, cleanTitle, cleanAuthor);
         books.put(cleanId, book);
@@ -173,12 +175,14 @@ public class LibraryService {
      * @throws ValidationException   if the ID, title or author is empty, or the author
      *                               name contains anything other than letters
      * @throws BookNotFoundException if no book has this ID
+     * @throws DuplicateBookException if another book already has this title and author
      */
     public Book updateBook(String id, String newTitle, String newAuthor)
-            throws ValidationException, BookNotFoundException {
+            throws ValidationException, BookNotFoundException, DuplicateBookException {
         String cleanTitle = requireText(newTitle, ValidationException.FIELD_TITLE);
         String cleanAuthor = requireAuthor(newAuthor);
         Book book = findBook(id);
+        checkTitleAndAuthorNotUsed(cleanTitle, cleanAuthor, book.getId());
 
         book.setTitle(cleanTitle);
         book.setAuthor(cleanAuthor);
@@ -252,5 +256,27 @@ public class LibraryService {
                     ValidationException.FIELD_AUTHOR);
         }
         return author;
+    }
+
+    /**
+     * Makes sure no other book has the same title and author. The check ignores
+     * upper and lower case, so "Clean Code" and "clean code" are the same.
+     *
+     * @param title     the (trimmed) title to check
+     * @param author    the (trimmed) author to check
+     * @param ownIdOrNull the ID of the book being updated, so it is not compared
+     *                  with itself; {@code null} when adding a new book
+     * @throws DuplicateBookException if another book has this title and author
+     */
+    private void checkTitleAndAuthorNotUsed(String title, String author, String ownIdOrNull)
+            throws DuplicateBookException {
+        for (Book other : books.values()) {
+            boolean isItself = other.getId().equals(ownIdOrNull);
+            if (!isItself
+                    && other.getTitle().equalsIgnoreCase(title)
+                    && other.getAuthor().equalsIgnoreCase(author)) {
+                throw new DuplicateBookException(other.getTitle(), other.getAuthor(), other.getId());
+            }
+        }
     }
 }

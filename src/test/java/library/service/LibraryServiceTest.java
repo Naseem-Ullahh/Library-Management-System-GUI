@@ -22,7 +22,7 @@ import static org.junit.Assert.assertTrue;
  * <p>Tests {@code tc1} to {@code tc8} match the eight test cases listed in
  * the OEL brief. The remaining tests cover extra edge cases.</p>
  *
- * @author Muhammad Rehan Sabir
+ * @author Amaan, Naseem, Waseem
  */
 public class LibraryServiceTest {
 
@@ -170,6 +170,49 @@ public class LibraryServiceTest {
                 () -> service.updateBook("B001", "Clean Code", "9999"));
 
         assertEquals("Robert Martin", service.findBook("B001").getAuthor());
+    }
+
+    /** The same title and author under a new ID is rejected, ignoring case and spaces. */
+    @Test
+    public void sameTitleAndAuthorWithNewIdIsRejected() throws Exception {
+        service.addBook("B001", "Laws of Power", "Robert Greene");
+
+        DuplicateBookException ex = assertThrows(DuplicateBookException.class,
+                () -> service.addBook("B002", "  laws of power ", "ROBERT GREENE"));
+
+        assertTrue(ex.isSameTitleAndAuthor());
+        assertEquals(1, service.getBookCount());
+    }
+
+    /** Same title with a different author (or the reverse) is a different book. */
+    @Test
+    public void sameTitleWithDifferentAuthorIsAllowed() throws Exception {
+        service.addBook("B001", "Laws of Power", "Robert Greene");
+        service.addBook("B002", "Laws of Power", "Robert Greenes");
+
+        assertEquals(2, service.getBookCount());
+    }
+
+    /** Updating a book into another book's title and author is rejected. */
+    @Test
+    public void updateIntoExistingTitleAndAuthorIsRejected() throws Exception {
+        service.addBook("B001", "Clean Code", "Robert Martin");
+        service.addBook("B002", "Refactoring", "Martin Fowler");
+
+        assertThrows(DuplicateBookException.class,
+                () -> service.updateBook("B002", "Clean Code", "Robert Martin"));
+
+        assertEquals("Refactoring", service.findBook("B002").getTitle());
+    }
+
+    /** Saving a book with its own unchanged title and author is fine. */
+    @Test
+    public void updateKeepingOwnTitleAndAuthorIsAllowed() throws Exception {
+        service.addBook("B001", "Clean Code", "Robert Martin");
+
+        service.updateBook("B001", "Clean Code", "Robert Martin");
+
+        assertEquals("Clean Code", service.findBook("B001").getTitle());
     }
 
     /** A validation error names the field that caused it. */
